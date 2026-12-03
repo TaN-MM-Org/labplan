@@ -1,6 +1,6 @@
-"""Every Python example in README.md runs and prints exactly the output
-shown in the block right after it (since 0.6.0; before, only the
-tutorials were checked this way)."""
+"""Every Python example in README.md and in the docs/ pages runs and
+prints exactly the output shown in the block right after it (since
+0.6.0; before, only the tutorials were checked this way)."""
 import pathlib
 import re
 import subprocess
@@ -8,18 +8,27 @@ import sys
 
 import pytest
 
-README = pathlib.Path(__file__).resolve().parents[1] / "README.md"
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+README = ROOT / "README.md"
 
 
 def _examples():
     if not README.exists():             # e.g. tests run from a wheel
         return []
-    blocks = re.findall(r"```(\w*)\n(.*?)```", README.read_text(), re.S)
+    pairs = []
+    for page in [README, *sorted((ROOT / "docs").glob("*.md"))]:
+        pairs += _pairs(page)
+    return pairs
+
+
+def _pairs(page):
+    blocks = re.findall(r"```(\w*)\n(.*?)```", page.read_text(), re.S)
     pairs = []
     for i, (lang, body) in enumerate(blocks):
         if lang == "python":
             assert i + 1 < len(blocks) and blocks[i + 1][0] == "", \
-                f"README python block {len(pairs) + 1} has no output block"
+                f"{page.name}: python block {len(pairs) + 1} has no " \
+                "output block"
             pairs.append((body, blocks[i + 1][1]))
     return pairs
 

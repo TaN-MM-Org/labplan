@@ -33,7 +33,9 @@ def _num(pattern, text):
 def test_tutorial_calibration_curve():
     out, documented = _run("tutorial_calibration_curve.py")
     assert out.rstrip("\n") == documented
-    readme = (ROOT / "README.md").read_text()
+    readme = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in [
+        pathlib.Path(ROOT) / "README.md",
+        *sorted((pathlib.Path(ROOT) / "docs").glob("*.md"))])
     assert documented in readme
     p, sig = _num(r"pressure = ([0-9.]+) \+/- ([0-9.]+) kPa", out)
     (s_read,) = _num(r"from the reading noise: +([0-9.]+)", out)
@@ -59,7 +61,9 @@ def test_tutorial_calibration_curve():
 def test_tutorial_decay_on_background():
     out, documented = _run("tutorial_decay_on_background.py")
     assert out.rstrip("\n") == documented
-    readme = (ROOT / "README.md").read_text()
+    readme = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in [
+        pathlib.Path(ROOT) / "README.md",
+        *sorted((pathlib.Path(ROOT) / "docs").glob("*.md"))])
     assert documented in readme
     (one,) = _num(r"from one trace: ([0-9.e+-]+) s", out)
     (n,) = _num(r"tau \+/- 1e-11 s: ([0-9]+)", out)
@@ -80,7 +84,9 @@ def test_tutorial_decay_on_background():
 def test_tutorial_errors_in_both():
     out, documented = _run("tutorial_errors_in_both.py")
     assert out.rstrip("\n") == documented
-    readme = (ROOT / "README.md").read_text()
+    readme = "".join(pathlib.Path(p).read_text(encoding="utf-8") for p in [
+        pathlib.Path(ROOT) / "README.md",
+        *sorted((pathlib.Path(ROOT) / "docs").glob("*.md"))])
     assert documented in readme
     c1_n, s_n, chi_n, dof_n, _ = _num(
         r"x exact: +c1 = ([0-9.]+) \+/- ([0-9.]+) mV/K, chi2 = ([0-9.]+) "

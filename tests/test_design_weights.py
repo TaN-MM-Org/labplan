@@ -141,7 +141,7 @@ def test_decay_with_background_three_points():
     t* = 1 - T e^-T / (1 - e^-T) (0.8428 for T = 3). A three-point
     design for three parameters has equal weights. The test checks with
     the equivalence theorem that this design is the best of all, and
-    that design_weights finds it (README example 16)."""
+    that design_weights finds it (docs example 16)."""
     big_t = 3.0
     t_star = 1.0 - big_t * math.exp(-big_t) / (1.0 - math.exp(-big_t))
     assert t_star == pytest.approx(0.84281, abs=1e-5)
@@ -328,7 +328,7 @@ def test_units_and_reading_errors():
 
 
 def test_design_picks_are_rated():
-    """README example 9: the exchange triple is rated at least as high
+    """docs example 9: the exchange triple is rated at least as high
     as the greedy one (its determinant is larger), and both bounds are
     consistent with their own variance functions."""
     dec_b = _models()[0][0]

@@ -50,7 +50,7 @@ def test_information_per_unit_error_and_too_few_settings():
 
 
 def test_design_takes_the_ends_of_a_line_first():
-    """README example 2: for a straight line the two extreme settings
+    """docs example 2: for a straight line the two extreme settings
     are picked first."""
     cand = np.linspace(0.5, 5.0, 12)
     idx = design(_line(), [2.0, 0.0], cand, 4, sigmas=0.05)["indices"]

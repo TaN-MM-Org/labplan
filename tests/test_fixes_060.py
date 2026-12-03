@@ -81,7 +81,7 @@ def test_conformal_refusal_names_the_level():
         conformal_quantile(scores, alpha=0.0001)
     with pytest.raises(ValueError, match=r"certify level 0\.9995:"):
         conformal_quantile(scores, alpha=0.0005)
-    # README example 6 is unchanged
+    # docs example 6 is unchanged
     with pytest.raises(ValueError, match=r"certify level 0\.9: the "
                        r"required rank 6 exceeds n\. Collect at least 9 "):
         conformal_quantile(scores[:5], alpha=0.1)

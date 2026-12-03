@@ -16,7 +16,7 @@ minus signs for n1, n2 <= 7; the tail probabilities equal exact
 integer arithmetic (`math.comb`, `fractions`) for larger n; the
 false-alarm rate on random signs and on residuals of correct
 straight-line fits is at most the nominal level; and it detects the
-curvature of README example 11 when chi-squared, with overstated
+curvature of docs example 11 when chi-squared, with overstated
 errors, does not.
 """
 import itertools
@@ -346,7 +346,7 @@ def test_false_alarm_rate_is_at_most_nominal():
 
 
 def test_runs_see_a_bend_that_chi2_misses():
-    """Curved readings like README example 11's (0.05 x^2 added), fitted with
+    """Curved readings like docs example 11's (0.05 x^2 added), fitted with
     a straight line and reading errors stated 3 times too large: chi2
     looks fine (p = 0.994), the runs of the residuals ordered by x do not
     (5 runs where 12.25 are expected, p = 0.001)."""

@@ -184,7 +184,7 @@ def test_exchange_reaches_exhaustive_optimum():
 
 
 def test_readme_example_9_exchange_is_best_triple():
-    """README example 9: 3 of 31 settings 0.0, 0.1, ..., 3.0 for a
+    """docs example 9: 3 of 31 settings 0.0, 0.1, ..., 3.0 for a
     decay with background. The exchange result is the best of all
     4495 triples; the greedy one is not."""
     m = Model("decay with background",
