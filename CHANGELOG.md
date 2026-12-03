@@ -5,6 +5,29 @@ against a closed form, an exact identity, or seeded simulation
 against an exact formula; the release notes on GitHub carry the full
 anchor lists.
 
+## 0.7.1 (2026-12-03)
+
+Documentation only: no code, results or printed output changed.
+
+### Changed
+
+- The README is now a short overview: what the package does, how to
+  install it, a first example and where to read on. The rest moved
+  into `docs/`, with the same text apart from the wording changes
+  below: `examples.md` and `tutorials.md` (the examples keep their
+  numbers), `guide.md` (the words used, units and conventions),
+  `reference.md` (every function), `checks.md` (how the results are
+  checked, and the corrections of earlier versions) and `limits.md`
+  (when the package refuses an input, and what it does not do). The
+  "What changed" summaries left the README; the full notes stay in
+  this file. `docs/` ships in the source distribution, and the tests
+  that compare printed output with the documentation now read the
+  README and `docs/` together.
+- Plainer wording: the double hyphen used as a dash is replaced by a
+  colon, a comma or parentheses, and units use American spelling.
+- `tests/test_readme_examples.py` now runs the Python examples of the
+  `docs/` pages too, and checks each prints exactly what is shown.
+
 ## 0.7.0 (2026-11-25)
 
 Two new features close limits that earlier versions listed: `fit_xy`
