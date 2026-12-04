@@ -22,8 +22,9 @@ the usual large-sample approximation; `simulations` checks it by
 fitting B to simulated data sets.
 
 How it is computed, with NumPy only: the noncentral chi-squared is a
-Poisson mixture of central ones (same chapter), P(X > t) = sum_j Poisson(j; lambda/2) Q(k/2 + j, t/2), with Q
-the regularized upper incomplete gamma function of
+Poisson mixture of central ones (same chapter),
+P(X > t) = sum_j Poisson(j; lambda/2) Q(k/2 + j, t/2), with Q the
+regularized upper incomplete gamma function of
 `labplan.stats.gamma_regularized`; the miss probability, the same sum
 with P, is computed alongside so that a chance close to 1 keeps its
 precision. The chi-squared value at the level is found by bisection
