@@ -154,6 +154,14 @@
   otherwise. A small p-value says that the model or the stated errors
   are wrong, not which one, and a large one does not prove the model
   right: with few readings or large errors the test has little power.
+- `rejection_chance` (since 0.8.0) assumes independent Gaussian
+  reading errors of the stated size and that the true model is exactly
+  the one you give. For a fitted model that is not a straight line in
+  its parameters the chance is the usual large-sample approximation,
+  and the fit to the noise-free readings must find the best fit (give
+  a sensible `theta0`); run it with `simulations` to check. Each
+  simulated data set is one full fit, so many simulations of a slow
+  model take time.
 - `design` is a greedy heuristic: it adds the best single setting at
   each step and does not prove that the chosen set is the best
   possible. `exchange=True` improves it until no single swap helps,

@@ -213,6 +213,24 @@
   runs or fewer when the signs are in random order) and `p_value_high`
   (this many or more). See example 14.
 
+**Telling models apart** (new in 0.8.0)
+
+- `rejection_chance(true_model, true_theta, fit_model, theta0, x,
+  sigmas, level=0.01, target=0.9, simulations=0, seed=0)`: the chance
+  that a planned measurement rejects `fit_model` by the chi-squared
+  test of its fit when `true_model` is true. Returns `chance`, `miss`
+  (1 - chance, kept precise near 1), `noncentrality` (the chi-squared
+  of `fit_model` fitted to the noise-free readings), `dof`,
+  `threshold`, `best_fit`, `noncentrality_for_target`,
+  `error_factor_for_target` (multiply every error by at most this to
+  reach `target`) and, with `simulations`, `simulated` and
+  `simulated_error` (example 19). Exact for a `fit_model` that is a
+  straight line in its parameters; the large-sample value otherwise.
+- `labplan.discriminate.chi2_upper_quantile(level, dof)` and
+  `noncentral_chi2_tail(t, dof, noncentrality)`: the chi-squared value
+  at a level, and both tails of the noncentral chi-squared
+  distribution, with NumPy only.
+
 **Reading a calibration backwards**
 
 - `inverse_predict(model, result, reading, bracket, reading_sigma=0.0,

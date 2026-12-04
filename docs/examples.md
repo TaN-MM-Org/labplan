@@ -764,3 +764,60 @@ says nothing about the lopsided interval. The value has a random
 error of about `sigma / sqrt(n_draws)` (0.012 here). `seed=0` (the
 default) makes the result repeatable; `seed=None` draws fresh random
 numbers.
+
+## 19. Will the measurement tell two models apart?
+
+```python
+import numpy as np
+from labplan import Model, rejection_chance
+
+# Two predictions for five readings of a detuning scan (Mahim et al.,
+# 2026, Supplement S14, device B at 2.49 fs): the logarithm of the
+# timing noise with and without the Raman part. Only the ratio between
+# the models matters; the vacuum-only shape below is illustrative.
+ratio = np.array([2.86, 3.59, 4.57, 5.80, 7.09])    # full / vacuum-only
+vac = np.log([1.0, 1.25, 1.55, 1.95, 2.4])
+ref = "Mahim et al. 2026, Supplement S14"
+pick = lambda x: x[:, 0].astype(int)
+full = Model("with Raman noise",
+             lambda th, x: vac[pick(x)] + np.log(ratio)[pick(x)] + th[0],
+             ("log scale",), ref)
+vacuum = Model("vacuum only", lambda th, x: vac[pick(x)] + th[0],
+               ("log scale",), ref)
+x = np.arange(5.0)
+
+for err in (0.10, 0.20):
+    r = rejection_chance(full, [0.0], vacuum, [0.0], x, err)
+    print(f"error {err:.0%}: chance {r['chance']:.4f}, "
+          f"lambda {r['noncentrality']:.1f}, "
+          f"largest error for a 90 % chance "
+          f"{err * r['error_factor_for_target']:.1%}")
+r = rejection_chance(full, [0.0], vacuum, [0.0], x, 0.20,
+                     simulations=2000, seed=2)
+print(f"check by simulation: {r['simulated']:.3f} +/- "
+      f"{r['simulated_error']:.3f}")
+```
+
+```
+error 10%: chance 1.0000, lambda 52.7, largest error for a 90 % chance 15.9%
+error 20%: chance 0.6572, lambda 13.2, largest error for a 90 % chance 15.9%
+check by simulation: 0.657 +/- 0.011
+```
+
+`rejection_chance` (new in 0.8.0) answers a planning question that
+error bars alone do not: if the first model is true, how likely is it
+that fitting the second one and testing it with `goodness_of_fit`
+gives a p-value below 0.01? It fits the second model to the noise-free
+readings of the first; the chi-squared of that fit (`lambda`) says how
+far apart the models are in units of the reading errors. With
+independent Gaussian errors the chi-squared of a real fit then follows
+the noncentral chi-squared distribution, which gives the chance
+exactly when the fitted model is a straight line in its parameters (as
+here, where each model has one free overall scale) and approximately
+otherwise; `simulations` checks it by fitting simulated data sets. The
+numbers are those of Section S14 of the paper named in the code: with
+10 % error per reading the wrong model is rejected essentially always,
+with 20 % only two times in three, and errors of 15.9 % would give
+90 %. Since `lambda` grows as one over the error squared, averaging
+four repeats of every reading halves the errors and multiplies it by
+four.

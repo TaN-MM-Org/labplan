@@ -1,6 +1,6 @@
 # How the results are checked
 
-170 automated tests run on every push and pull request, on Python 3.9,
+179 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.9 with the
 oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 0.5.0 the source distribution includes the files the tests read
@@ -8,6 +8,34 @@ oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 numerical checks compare against a formula, an identity or seeded
 simulation computed in the test itself, not against numbers stored
 from an earlier run. What the tests assert:
+
+**Telling models apart (new in 0.8.0)**
+
+- The chi-squared value at a level equals the closed forms for one
+  degree of freedom (the square of the normal value) and two (`-2 ln
+  level`) to 1e-12, and SciPy's `chi2.isf` to 1e-10 for 1, 4, 6 and 25
+  degrees of freedom.
+- The noncentral tail equals the closed form for one degree of freedom
+  (`Phi(-s - m) + Phi(-s + m)`, written with `math.erfc`) to 1e-10, the
+  two tails add to 1 within 1e-14, and SciPy's `ncx2` agrees to 1e-9
+  for 1, 4, 6 and 25 degrees of freedom and noncentralities up to 400.
+  Far in the lower tail, where SciPy returns 0, the result still equals
+  the closed form (8.5e-81, to 1e-9). The SciPy comparisons run when
+  SciPy is installed; the package itself needs only NumPy.
+- The detuning-scan numbers of Section S14 of Mahim, Rahman and
+  Mohsin (2026): noncentrality 50.7 to 52.7 (printed 51 to 53) and
+  more than 99.99 % with five readings and 10 % error; 63.2 to 65.7 %
+  with 20 % error and 83.7 to 95.4 % with seven readings, against the
+  paper's 64 to 67 % and 84 to 96 % from 1000 simulated data sets
+  each, inside their sampling error. The same chance results whichever
+  model is true (1e-9), and the noncentrality equals the hand formula
+  (1e-8).
+- For models that are not straight lines (an exponential decay and a
+  line, each fitted to the other at 12 settings) the chance agrees
+  with fitting 3000 simulated data sets within four standard errors.
+- Scaling every error by `error_factor_for_target` gives the target
+  chance to 1e-8; identical models are rejected only at the level
+  (1e-6).
 
 **Planning and fitting**
 
@@ -396,8 +424,9 @@ from an earlier run. What the tests assert:
   with settings at zero (gradient below 1e-5 of an error bar,
   measured 3e-9). A parameter whose first derivative is really zero
   (it enters as `th^3`) keeps its zero slopes and is still refused.
-- README examples 17 and 18 print exactly what is shown (18 example
-  tests in all).
+- Every example in the README and in the `docs/` pages prints exactly
+  what is shown (20 example tests in all, example 19 of
+  `docs/examples.md` included).
 
 Every refusal listed in "When it refuses, and why" is checked to
 fire, including a fit that does not converge within `max_iter` steps
