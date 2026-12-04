@@ -15,7 +15,8 @@ questions:
   settings are worth the instrument time, and how many repeats do I
   need for a target error bar? How should the measurements be shared
   among the settings, and how close does a plan come to the best one
-  possible?
+  possible? If two models compete, how likely is the planned
+  measurement to reject the wrong one?
 - **After measuring:** what are the fitted numbers, and their error
   bars? Are the readings consistent with the model and their stated
   errors? Do the residuals wander in a pattern the model misses? What
@@ -123,7 +124,10 @@ Functions, chapter 8) by the series and continued fraction of W. H.
 Press, S. A. Teukolsky, W. T. Vetterling and B. P. Flannery,
 Numerical Recipes, 3rd ed., Cambridge University Press (2007),
 section 6.2; the Birge ratio is from R. T. Birge, Phys. Rev. 40, 207
-(1932). The runs test is A. Wald and J. Wolfowitz, "On a test whether
+(1932). `rejection_chance` uses the noncentral chi-squared
+distribution as a Poisson mixture of central ones (N. L. Johnson,
+S. Kotz and N. Balakrishnan, Continuous Univariate Distributions,
+vol. 2, 2nd ed., Wiley (1995), chapter 29). The runs test is A. Wald and J. Wolfowitz, "On a test whether
 two samples are from the same population", Ann. Math. Statist. 11,
 147-162 (1940), doi:10.1214/aoms/1177731909. The straight-line case of
 `inverse_predict` is the propagation-of-error formula of the

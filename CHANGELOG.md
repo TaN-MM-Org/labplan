@@ -5,6 +5,34 @@ against a closed form, an exact identity, or seeded simulation
 against an exact formula; the release notes on GitHub carry the full
 anchor lists.
 
+## 0.8.0 (2026-12-04)
+
+### Added
+
+- `rejection_chance`: before measuring, the chance that a planned
+  measurement rejects a wrong model by the chi-squared test of its fit
+  (`goodness_of_fit`), from the noncentral chi-squared distribution;
+  exact for a fitted model that is a straight line in its parameters,
+  the large-sample value otherwise, with an optional check by fitting
+  simulated data sets. It also says how small the reading errors must
+  be for a target chance. NumPy only: the distribution is computed as
+  a Poisson mixture of the existing incomplete gamma functions, with
+  `labplan.discriminate.chi2_upper_quantile` and
+  `noncentral_chi2_tail` available on their own.
+- Example 19 in `docs/examples.md`: the detuning-scan test of T. M.
+  Mahim, M. M. Rahman and A. S. M. Mohsin (manuscript, 2026),
+  Supplement Section S14, whose fit and test used labplan.
+- Anchors (`tests/test_rejection_chance.py`): closed forms for one and
+  two degrees of freedom, SciPy's `chi2` and `ncx2` when SciPy is
+  installed (to 1e-9; far in the lower tail, where SciPy returns 0,
+  the closed form), seeded simulations for linear and nonlinear
+  models, and the paper's numbers.
+
+### Changed
+
+- `docs/checks.md` gives the current number of tests (179) and of
+  example tests (20).
+
 ## 0.7.1 (2026-12-03)
 
 Documentation only: no code, results or printed output changed.
