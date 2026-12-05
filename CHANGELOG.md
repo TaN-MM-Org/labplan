@@ -5,6 +5,25 @@ against a closed form, an exact identity, or seeded simulation
 against an exact formula; the release notes on GitHub carry the full
 anchor lists.
 
+## 0.9.0 (2026-12-05)
+
+### Added
+
+- `fit_groups`: fit several data sets at once, with some parameters
+  shared by all and some each set's own, from a law written for one
+  set, `f(shared, own, x)`. The combined model is an ordinary `Model`
+  fitted by `fit`, so its error bars include the correlations between
+  shared and own parameters. `GroupFit.leave_one_out()` refits without
+  each set in turn and reports how far the shared parameters move.
+  Written for the joint fits of the letter "Mg-capped GaN hole gases sit
+  among neutral Mg at the two-dimensional metal-insulator crossover"
+  (manuscript, 2026), whose Supplemental Material cites labplan.
+- Example 20 in `docs/examples.md`.
+- Anchors (`tests/test_groups.py`): the same fit written by hand as one
+  `Model`, the pooled-regression closed form for lines with a shared
+  slope, a single group as a plain fit, leave-one-out against refits by
+  hand, and seeded recovery of a scaling law.
+
 ## 0.8.0 (2026-12-04)
 
 ### Added

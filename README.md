@@ -7,7 +7,7 @@
 fitting a model to the results, and keeping a record of what was
 done. It works with any instrument or experiment whose readings you
 can predict with a Python function of some unknown numbers (the
-parameters) and the settings you measure at. It helps with four
+parameters) and the settings you measure at. It helps with five
 questions:
 
 - **Before measuring:** can the measurements I plan pin down the
@@ -17,6 +17,9 @@ questions:
   among the settings, and how close does a plan come to the best one
   possible? If two models compete, how likely is the planned
   measurement to reject the wrong one?
+- **Several samples or runs that follow one law:** which numbers do
+  they share, which belong to each, and does one of them drive the
+  result?
 - **After measuring:** what are the fitted numbers, and their error
   bars? Are the readings consistent with the model and their stated
   errors? Do the residuals wander in a pattern the model misses? What
