@@ -39,7 +39,9 @@ random draws (JCGM 101:2008) instead of the straight-line
 approximation. Since 0.8.0, `rejection_chance` says, before any data
 exist, how likely a planned measurement is to reject a wrong model by
 the chi-squared test, and how small the errors must be to make that
-likely. And every fit
+likely. Since 0.9.0, `fit_groups` fits several data sets at once with
+some parameters shared and some their own, and tests each set's pull on
+the shared ones by leaving it out. And every fit
 can be turned into an audit record that states what was fitted, to
 exactly which data (sha256), by which software versions, when.
 
@@ -62,18 +64,20 @@ from .propagate import propagate, propagate_mc
 from .inverse import inverse_predict
 from .runs import runs_test
 from .discriminate import rejection_chance
+from .groups import GroupFit, fit_groups
 from .conformal import (conformal_interval, conformal_quantile,
                         coverage_exact)
 from .report import audit_record, report_text
 from .records import (load_columns, load_measurements_csv,
                       save_measurements_csv)
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 __all__ = [
     "Model", "FitResult", "fit", "fit_xy", "goodness_of_fit",
     "information", "design", "repeats_for", "design_weights",
     "design_efficiency", "propagate", "propagate_mc",
-    "inverse_predict", "runs_test", "rejection_chance",
+    "inverse_predict", "runs_test", "rejection_chance", "fit_groups",
+    "GroupFit",
     "conformal_quantile", "conformal_interval", "coverage_exact",
     "audit_record", "report_text",
     "save_measurements_csv", "load_measurements_csv", "load_columns",
