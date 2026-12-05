@@ -231,6 +231,19 @@
   at a level, and both tails of the noncentral chi-squared
   distribution, with NumPy only.
 
+**Several data sets at once** (new in 0.9.0)
+
+- `fit_groups(f, groups, shared0, own0, *, shared_names, group_names,
+  reference, name="grouped model", sigmas=None, max_iter=200)`: fit
+  several groups of readings at once, with `f(shared, own, x)` the
+  prediction for one group's settings. Returns a `GroupFit`: `result`
+  (the `FitResult` of the combined model, parameters named `name[i]` for
+  group i), `shared`, `shared_sigma`, `own`, `own_sigma` (one dictionary
+  per group), the combined `model`, `x` (column 0 is the group index),
+  `y` and `sigmas`. `GroupFit.leave_one_out()` refits without each
+  group and gives the shared parameters, their errors and their shift
+  in units of the full fit's errors (example 20).
+
 **Reading a calibration backwards**
 
 - `inverse_predict(model, result, reading, bracket, reading_sigma=0.0,

@@ -154,6 +154,13 @@
   otherwise. A small p-value says that the model or the stated errors
   are wrong, not which one, and a large one does not prove the model
   right: with few readings or large errors the test has little power.
+- `fit_groups` (since 0.9.0) is `fit` on a combined model, so it has
+  the same limits: independent Gaussian reading errors (one error bar
+  per reading), and error bars from the straight-line approximation
+  around the best fit for laws that are not straight lines in their
+  parameters. Each group must hold more readings than it has own
+  parameters. `leave_one_out` starts each refit from the full fit; a
+  law with several minima can settle in another one.
 - `rejection_chance` (since 0.8.0) assumes independent Gaussian
   reading errors of the stated size and that the true model is exactly
   the one you give. For a fitted model that is not a straight line in

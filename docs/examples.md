@@ -821,3 +821,56 @@ with 20 % only two times in three, and errors of 15.9 % would give
 90 %. Since `lambda` grows as one over the error squared, averaging
 four repeats of every reading halves the errors and multiplies it by
 four.
+
+## 20. Several curves, one law: shared and own parameters
+
+```python
+import numpy as np
+from labplan import fit_groups
+
+# Four sheet-resistance curves (simulated: ln R with 1 % errors) that
+# follow one scaling law, ln R = ln Rc + A_i T^(-1/znu): Rc and znu are
+# shared, each curve has its own amplitude A_i. True values: Rc = 17.2,
+# znu = 1.52, A = 2.0, 0.8, -0.5, -1.2.
+rng = np.random.default_rng(7)
+curves = []
+for a in (2.0, 0.8, -0.5, -1.2):
+    T = np.linspace(20, 70, 11)
+    lnR = np.log(17.2) + a * T ** (-1 / 1.52) + 0.01 * rng.standard_normal(11)
+    curves.append((T, lnR))
+
+def law(shared, own, T):
+    return shared[0] + own[0] * T[:, 0] ** (-1.0 / shared[1])
+
+r = fit_groups(law, curves, [np.log(15.0), 1.4], [0.0],
+               shared_names=["lnRc", "znu"], group_names=["A"],
+               reference="2D metal-insulator scaling (Kravchenko 1995)",
+               sigmas=[0.01] * 4)
+print(f"Rc = {np.exp(r.shared['lnRc']):.2f}, znu = {r.shared['znu']:.3f} "
+      f"+/- {r.shared_sigma['znu']:.3f}")
+print("A =", ", ".join(f"{o['A']:+.3f}" for o in r.own))
+for item in r.leave_one_out():
+    print(f"without curve {item['left_out']}: znu = "
+          f"{item['shared']['znu']:.3f} (moved {item['shift']['znu']:+.2f} sigma)")
+```
+
+```
+Rc = 17.05, znu = 1.504 +/- 0.075
+A = +2.127, +0.861, -0.484, -1.148
+without curve 0: znu = 1.347 (moved -2.09 sigma)
+without curve 1: znu = 1.533 (moved +0.38 sigma)
+without curve 2: znu = 1.503 (moved -0.02 sigma)
+without curve 3: znu = 1.563 (moved +0.78 sigma)
+```
+
+`fit_groups` (new in 0.9.0) fits all four curves at once. `law` is
+written for one curve, with the shared parameters and that curve's own
+ones; labplan builds the combined model, with a column that says which
+curve each reading came from, and fits it with `fit`, so the error bars
+include the correlation between the shared exponent and the amplitudes.
+`leave_one_out` refits without each curve in turn. Here curve 0, the
+one that bends most, carries most of the information on `znu`: without
+it the exponent moves by two of its error bars and its error grows,
+which is worth knowing before quoting the exponent. The values come
+back within their error bars of the truth.
+

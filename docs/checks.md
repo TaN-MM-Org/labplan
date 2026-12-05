@@ -1,6 +1,6 @@
 # How the results are checked
 
-179 automated tests run on every push and pull request, on Python 3.9,
+186 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.9 with the
 oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 0.5.0 the source distribution includes the files the tests read
@@ -8,6 +8,24 @@ oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 numerical checks compare against a formula, an identity or seeded
 simulation computed in the test itself, not against numbers stored
 from an earlier run. What the tests assert:
+
+**Several data sets at once (new in 0.9.0)**
+
+- `fit_groups` gives the same parameters (1e-9), covariance (1e-6) and
+  chi-squared (1e-9) as the same fit written out by hand as one `Model`
+  with a group column.
+- Straight lines with a shared slope and their own offsets: the slope
+  equals the pooled within-group regression and its error the closed
+  form (1e-10, 1e-6); each offset equals its group's mean less the
+  slope times the mean setting (1e-9).
+- One group is a plain fit (1e-9).
+- `leave_one_out` equals refitting the remaining groups by hand (1e-9),
+  and its shift is the change over the full fit's error (to the fit
+  tolerance, 1e-6).
+- A scaling law with a shared critical value and exponent and one
+  amplitude per curve, from seeded simulated curves: every parameter
+  within four of its error bars of the truth, and a chi-squared
+  consistent with the errors.
 
 **Telling models apart (new in 0.8.0)**
 
@@ -425,7 +443,7 @@ from an earlier run. What the tests assert:
   measured 3e-9). A parameter whose first derivative is really zero
   (it enters as `th^3`) keeps its zero slopes and is still refused.
 - Every example in the README and in the `docs/` pages prints exactly
-  what is shown (20 example tests in all, example 19 of
+  what is shown (21 example tests in all, examples 19 and 20 of
   `docs/examples.md` included).
 
 Every refusal listed in "When it refuses, and why" is checked to
