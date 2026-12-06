@@ -5,6 +5,33 @@ against a closed form, an exact identity, or seeded simulation
 against an exact formula; the release notes on GitHub carry the full
 anchor lists.
 
+## 0.11.0 (2026-12-06)
+
+### Added
+
+- `fit(..., reading_cov=C)`: reading errors that are correlated
+  between readings (generalized least squares; `information` takes it
+  too, and `profile_interval`).
+- `fit(..., bounds=...)` and `fit(..., fixed=...)`: bounds on the
+  parameters (active-set projected Levenberg-Marquardt; parameters on a
+  bound are listed in `FitResult.at_bound`) and parameters held fixed.
+- `fit(..., loss=..., f_scale=...)`: robust losses "soft_l1", "huber",
+  "cauchy" and "arctan", defined as in `scipy.optimize.least_squares`,
+  with sandwich error bars.
+- `profile_interval`: profile-likelihood intervals, by chi2 with known
+  errors and by the F-test without them; a side that stays open is
+  reported as open.
+- `design_weights` and `design_efficiency` with `criterion="A"`,
+  `"c"`, `"I"` or `"L"`, each with a proven efficiency bound; the
+  c-optimal design may use fewer settings than there are parameters.
+- `labplan.stats.beta_regularized` and `student_t_quantile`.
+- Examples 21 to 24.
+
+### Unchanged
+
+- Without the new options every fit, plan and design gives exactly the
+  numbers of 0.10.0.
+
 ## 0.10.0 (2026-12-06)
 
 ### Added

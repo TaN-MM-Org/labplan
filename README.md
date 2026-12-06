@@ -14,8 +14,9 @@ questions:
   numbers I care about, and how large will the error bars be? Which
   settings are worth the instrument time, and how many repeats do I
   need for a target error bar? How should the measurements be shared
-  among the settings, and how close does a plan come to the best one
-  possible? If two models compete, how likely is the planned
+  among the settings, judged by the joint uncertainty or by the one
+  number you care about, and how close does a plan come to the best
+  one possible? If two models compete, how likely is the planned
   measurement to reject the wrong one?
 - **Several samples or runs that follow one law:** which numbers do
   they share, which belong to each, and does one of them drive the
@@ -24,7 +25,11 @@ questions:
   bars? Are the readings consistent with the model and their stated
   errors? Do the residuals wander in a pattern the model misses? What
   is the error bar of anything computed from them, such as a predicted
-  reading, also when it is far from a straight line in them? And,
+  reading, also when it is far from a straight line in them? How
+  wide is the honest interval of a parameter when the model bends
+  within its error bar (profile likelihood)? What if the reading
+  errors move together, some readings are glitches, or a parameter
+  has physical bounds? And,
   reading the calibration backwards, which setting produced a new
   reading, and how sure is that? What if the settings themselves have
   error bars, as when a sensor is calibrated against a reference
