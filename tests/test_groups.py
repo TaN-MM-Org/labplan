@@ -133,3 +133,73 @@ def test_input_checks():
     with pytest.raises(ValueError, match="reference"):
         lp.fit_groups(_f, groups, [1.0], [0.0], shared_names=["s"],
                       group_names=["o"], reference="x")
+
+
+def _law_groups(n_groups=10, seed=11):
+    rng = np.random.default_rng(seed)
+    groups = []
+    for i in range(n_groups):
+        T = np.linspace(20, 70, 9)
+        a = 1.5 - 0.3 * i
+        groups.append((T, np.log(17.2) + a * T ** (-1 / 1.52)
+                       + 0.01 * rng.standard_normal(T.size)))
+    return groups
+
+
+def _law(shared, own, x):
+    return shared[0] + own[0] * x[:, 0] ** (-1.0 / shared[1])
+
+
+def test_block_slopes_equal_full_slopes_with_fewer_calls():
+    # 0.10.0: slopes group by group equal the slopes of the whole model
+    # by central differences, with far fewer calls of f
+    groups = _law_groups()
+    calls = {"n": 0}
+
+    def counted(shared, own, x):
+        calls["n"] += 1
+        return _law(shared, own, x)
+    r = lp.fit_groups(counted, groups, [np.log(15.0), 1.4], [0.5],
+                      shared_names=["lnRc", "znu"], group_names=["A"],
+                      reference=REF, sigmas=[0.01] * 10)
+    theta = r.result.theta
+    full = lp.Model("full", r.model.f, r.model.param_names, REF)
+    calls["n"] = 0
+    jb = r.model.jacobian(theta, r.x)
+    n_block = calls["n"]
+    calls["n"] = 0
+    jf = full.numeric_jacobian(theta, r.x)
+    n_full = calls["n"]
+    assert jb == pytest.approx(jf, rel=1e-7, abs=1e-12)
+    # 10 groups, 2 shared and 1 own parameter: about 2 x 3 x 10 = 60
+    # calls (one more where a step is checked) against 2 x 12 x 10 = 240
+    assert n_block <= 66 and n_full >= 240
+    # and the same fit as with the slopes of the whole model
+    X, Y = r.x, r.y
+    h = lp.fit(full, X, Y, theta, sigmas=0.01)
+    err = np.sqrt(np.diag(h.cov))
+    # within the fit's own stopping tolerance: 1e-4 of an error bar
+    assert np.all(np.abs(r.result.theta - h.theta) < 1e-4 * err)
+    assert r.result.cov == pytest.approx(h.cov, rel=1e-5)
+
+
+def test_exact_group_slopes():
+    groups = _law_groups(4)
+
+    def jac(shared, own, x):
+        T = x[:, 0]
+        p = T ** (-1.0 / shared[1])
+        return np.column_stack([np.ones_like(T),
+                                own[0] * p * np.log(T) / shared[1] ** 2, p])
+    kw = dict(shared_names=["lnRc", "znu"], group_names=["A"],
+              reference=REF, sigmas=[0.01] * 4)
+    a = lp.fit_groups(_law, groups, [np.log(15.0), 1.4], [0.5], **kw)
+    b = lp.fit_groups(_law, groups, [np.log(15.0), 1.4], [0.5],
+                      jac_group=jac, **kw)
+    assert b.result.theta == pytest.approx(a.result.theta, rel=1e-8)
+    assert b.result.cov == pytest.approx(a.result.cov, rel=1e-5)
+    loo = b.leave_one_out()
+    assert len(loo) == 4
+    with pytest.raises(ValueError, match="jac_group"):
+        lp.fit_groups(_law, groups, [np.log(15.0), 1.4], [0.5],
+                      jac_group=lambda s, o, x: np.ones((2, 2)), **kw)
