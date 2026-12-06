@@ -5,6 +5,23 @@ against a closed form, an exact identity, or seeded simulation
 against an exact formula; the release notes on GitHub carry the full
 anchor lists.
 
+## 0.10.0 (2026-12-06)
+
+### Added
+
+- `fit_groups(..., jac_group=...)`: exact slopes of one group,
+  `jac_group(shared, own, x)`, shared columns first.
+
+### Changed
+
+- `fit_groups` computes the slopes group by group: a group's own
+  parameters move only that group, so each group is evaluated only for
+  the shared parameters and its own. With 10 groups, 2 shared and 1 own
+  parameter, a slope matrix takes about 60 calls of the law instead of
+  240. The slopes equal those of the whole model (1e-7 in the tests) and
+  example 20 prints the same; a fit can differ from 0.9.0 only within
+  the fit's stopping tolerance.
+
 ## 0.9.0 (2026-12-05)
 
 ### Added
