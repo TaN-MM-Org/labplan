@@ -115,11 +115,31 @@
   bars also depend on how good your guess is. Errors that are
   correlated from one reading to the next (a drifting baseline shared
   by all readings, say) are not supported: `sigmas` is one error bar
-  per reading, not a covariance matrix. Allowing one would change the
-  rules for `sigmas` in every function that takes it (planning,
-  design, fitting, files), and is left for a later release. Only
-  `fit_xy` (since 0.7.0) takes a correlation, between the error of a
-  setting and that of its own reading.
+  per reading, not a covariance matrix, in every function but `fit`,
+  `information` and `profile_interval`, which take `reading_cov`
+  since 0.11.0. The design functions (`design`, `design_weights`,
+  `design_efficiency`), `rejection_chance`, `fit_groups`, `fit_xy` and
+  the files still take one error bar per reading. `fit_xy` (since
+  0.7.0) takes a correlation, between the error of a setting and that
+  of its own reading.
+- Robust losses (since 0.11.0) reduce the pull of outlying readings;
+  Huber's loss bounds it but does not remove it (example 22). Their
+  error bars are the sandwich estimate, which in the tests matched the
+  simulated scatter within 8 % for Huber and soft_l1 on a line with 10 %
+  of the readings ten times noisier; for the "cauchy" and "arctan"
+  losses, whose pull falls back to zero, our simulation found them
+  about 10 % too small. A robust fit has no chi2. Bounds are handled by
+  an active-set projection of the Levenberg-Marquardt step; a
+  parameter that ends on a bound gets error bar 0, and the others are
+  then the error bars with it held there. `profile_interval` gives the
+  honest interval near a bound.
+- `profile_interval` (since 0.11.0) assumes, as `fit` does, Gaussian
+  reading errors; its level is exact for straight-line models and the
+  usual large-sample (Wilks) approximation otherwise. Each end costs
+  about 15 to 30 refits. A side is reported open (`None`) when the rise
+  stays below the threshold out to `max_sigmas` straight-line error
+  bars or up to a bound; a model with two separate minima can hide a
+  closed end beyond a hump that it does not search past.
 - Unless you give `jac`, slopes are computed by finite differences,
   not exact derivatives. For a parameter at zero the step is found by
   shrinking a 1e-9 step until two successive steps agree, and (since
@@ -183,14 +203,14 @@
   to repeat the whole design, or `design_weights` (since 0.6.0) to
   share measurements among the candidates with repeats.
 - `design_weights` and `design_efficiency` judge a design by the
-  determinant only (the joint uncertainty of all parameters). The
-  design that is best for the error bar of one parameter, or of one
-  predicted reading, can be different; check such error bars with
-  `information` or `propagate`. Searching for that design is not
-  included: it can need fewer settings than parameters, where the
-  information matrix cannot be inverted and the search and its proof
-  of optimality work differently. For a model that is not a
-  straight-line function of its parameters the answer depends on the
+  determinant by default; since 0.11.0 also by the A, c, I or your own
+  L criterion. The c criterion's best design can have fewer settings
+  than parameters; the search keeps the information matrix
+  invertible, so it approaches such a design without reaching it
+  exactly (efficiency bound 1 - 1e-6 after a few seconds for 201
+  candidates in the tests); the counts can reach it. The E criterion
+  (the largest eigenvalue) and the minimax G criterion are not
+  included. For a model that is not a straight-line function of its parameters the answer depends on the
   guessed parameters, as for `information`. "Best" means best among
   the candidates you give: the best setting can lie between two
   candidates, and on a fine grid its weight is then shared between

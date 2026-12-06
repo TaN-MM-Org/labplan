@@ -1,6 +1,6 @@
 # How the results are checked
 
-188 automated tests run on every push and pull request, on Python 3.9,
+215 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.9 with the
 oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 0.5.0 the source distribution includes the files the tests read
@@ -8,6 +8,47 @@ oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 numerical checks compare against a formula, an identity or seeded
 simulation computed in the test itself, not against numbers stored
 from an earlier run. What the tests assert:
+
+**Correlated errors, bounds, robust losses, profile intervals and
+other design criteria (new in 0.11.0)**
+- `fit(..., reading_cov=C)` equals the closed-form generalized least
+  squares estimate and covariance of a straight line (1e-10, 1e-9) and
+  its chi2; `information(..., reading_cov=C)` promises the fit's
+  covariance; a diagonal `C` gives the ordinary weighted fit; and, with
+  SciPy installed, a curved model agrees with `curve_fit` with a 2-D
+  `sigma` (1e-5 of an error bar).
+- `fixed` equals the fit of the reduced model (1e-12); an active bound
+  equals the fit with that parameter fixed on it, an inactive one
+  changes nothing, and with SciPy a bounded fit equals
+  `least_squares` with the same bounds (1e-7).
+- Every robust loss reaches the minimum of `least_squares` with the
+  same loss and `f_scale` (1e-5 of an error bar); Huber with a scale
+  far beyond every residual is least squares; and in 500 seeded
+  simulations of a line with 10 % of the readings ten times noisier,
+  the sandwich error bars of Huber and soft_l1 match the scatter of the
+  estimates within 8 % while the scatter is less than half that of
+  least squares.
+- The incomplete beta function against I_x(1, 1) = x, I_x(a, 1) = x^a,
+  1 - I_x(1, b) = (1 - x)^b and its symmetry; the t quantile against
+  the closed forms for 1 and 2 degrees of freedom and the normal
+  quantile; with SciPy, 500 random beta values (1e-11) and t
+  quantiles (1e-9).
+- `profile_interval` of a straight line is value -+ z sigma (known
+  errors) and -+ t sigma with 10 degrees of freedom (unknown), to
+  1e-5 of sigma; for a decay rate from a short record it matches a
+  brute-force profile of 1601 fixed fits to the grid spacing and is
+  asymmetric; for a rise seen only at its start the upper side is open
+  and at the lower end chi2 has risen by exactly the threshold.
+- Design criteria: A-optimal weights 1/4, 1/2, 1/4 and trace 8 for a
+  quadratic, and 1/2, 1/2 for a line; the c-optimal design for the
+  leading coefficient of degrees 3 and 5 is the Chebyshev design
+  (weights 1/(2n) at the ends, 1/n inside, variance 4^(n-1); 1e-5);
+  the intercept of a quadratic puts all counts at 0 with efficiency 1;
+  the I-optimal value matches a direct search over three-point designs
+  (1e-8); and for 20 random designs the efficiency bounds of
+  `design_efficiency` contain the true efficiency.
+- Without the new options a fit is bit for bit that of 0.10.0 (checked
+  on 80 fits while developing; the existing tests are unchanged).
 
 **Several data sets at once (new in 0.9.0)**
 
@@ -449,7 +490,7 @@ from an earlier run. What the tests assert:
   measured 3e-9). A parameter whose first derivative is really zero
   (it enters as `th^3`) keeps its zero slopes and is still refused.
 - Every example in the README and in the `docs/` pages prints exactly
-  what is shown (21 example tests in all, examples 19 and 20 of
+  what is shown (25 example tests in all, examples 19 to 24 of
   `docs/examples.md` included).
 
 Every refusal listed in "When it refuses, and why" is checked to

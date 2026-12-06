@@ -874,3 +874,147 @@ it the exponent moves by two of its error bars and its error grows,
 which is worth knowing before quoting the exponent. The values come
 back within their error bars of the truth.
 
+## 21. Readings whose errors move together
+
+```python
+import numpy as np
+from labplan import Model, fit
+
+# A sensor reading drifts slowly: every reading shares part of one wandering
+# baseline (0.02 with a 1 s memory) on top of 0.01 of independent noise.
+# Simulated readings of y = a + b t; true a = 1, b = 2.
+rng = np.random.default_rng(1)
+t = np.linspace(0.0, 3.0, 20)
+C = 0.01**2 * np.eye(20) + 0.02**2 * np.exp(-np.abs(t[:, None] - t[None, :]) / 1.0)
+y = 1.0 + 2.0 * t + np.linalg.cholesky(C) @ rng.standard_normal(20)
+
+line = Model("line", lambda th, x: th[0] + th[1] * x[:, 0], ("a", "b"),
+             "straight line y = a + b t")
+r = fit(line, t, y, [0.0, 0.0], reading_cov=C)
+naive = fit(line, t, y, [0.0, 0.0], sigmas=np.sqrt(np.diag(C)))
+print(f"with the covariance:  b = {r.values['b']:.4f} +/- {r.sigma['b']:.4f}, "
+      f"chi2 = {r.chi2:.1f} for {r.chi2_dof}")
+print(f"as if independent:    b = {naive.values['b']:.4f} +/- {naive.sigma['b']:.4f}, "
+      f"chi2 = {naive.chi2:.1f} for {naive.chi2_dof}")
+```
+
+```
+with the covariance:  b = 1.9933 +/- 0.0096, chi2 = 6.1 for 18
+as if independent:    b = 1.9940 +/- 0.0055, chi2 = 2.4 for 18
+```
+
+A drifting baseline makes neighboring readings err together. With the
+covariance of the reading errors (`reading_cov`, new in 0.11.0) the fit
+weighs the readings by generalized least squares and its error bar on
+the slope is 0.0096. Treating the same readings as independent with the
+same individual error bars gives an error bar of 0.0055: almost half,
+and wrong, because a shared drift is not averaged away by more
+readings. `information(..., reading_cov=C)` gives the same answer
+before measuring.
+
+## 22. A bound, and readings with glitches
+
+```python
+import numpy as np
+from labplan import Model, fit
+
+# A decay with an offset that cannot be negative, and three readings
+# spoiled by glitches of 12 to 20 error bars. Simulated; true A = 2,
+# k = 1.3, c = 0.5.
+rng = np.random.default_rng(3)
+t = np.linspace(0.0, 3.0, 25)
+clean = 2 * np.exp(-1.3 * t) + 0.5 + rng.normal(0, 0.05, 25)
+y = clean.copy()
+y[[3, 10, 17]] += [0.8, -0.6, 1.0]
+decay = Model("decay", lambda th, x: th[0] * np.exp(-th[1] * x[:, 0]) + th[2],
+              ("A", "k", "c"), "exponential decay with an offset")
+for label, data, loss in (("no glitches, least squares", clean, "linear"),
+                          ("glitches, least squares   ", y, "linear"),
+                          ("glitches, huber           ", y, "huber")):
+    r = fit(decay, t, data, [1.0, 1.0, 0.1], sigmas=0.05, loss=loss,
+            f_scale=1.345, bounds={"c": (0.0, np.inf)})
+    print(label + ": " + ", ".join(f"{n} = {r.values[n]:.3f} +/- {r.sigma[n]:.3f}"
+                                   for n in ("A", "k", "c")))
+```
+
+```
+no glitches, least squares: A = 1.988 +/- 0.037, k = 1.380 +/- 0.065, c = 0.527 +/- 0.023
+glitches, least squares   : A = 2.064 +/- 0.037, k = 1.474 +/- 0.065, c = 0.584 +/- 0.021
+glitches, huber           : A = 2.041 +/- 0.047, k = 1.456 +/- 0.072, c = 0.538 +/- 0.020
+```
+
+The offset is bounded below by zero (`bounds`), and three readings
+carry glitches. Least squares lets them pull the offset up by nearly
+three of its error bars; Huber's loss (`loss="huber"`, with the usual
+`f_scale = 1.345` in units of the error bar) caps the pull of each
+reading and brings the offset back near its glitch-free value, while
+the decay rate improves only a little (1.456 against 1.474, and 1.380
+without the glitches). A robust loss bounds the harm an
+outlier can do; it does not remove it, so look at the residuals too.
+The error bars of a robust fit are the sandwich estimate of
+M-estimation (new in 0.11.0).
+
+## 23. An honest interval when the model bends
+
+```python
+import numpy as np
+from labplan import Model, fit, profile_interval
+
+# A saturating rise A (1 - exp(-x / tau)) measured only at its start
+# (simulated readings with 2e-5 errors; true A = 1, tau = 5).
+x = np.linspace(0.01, 0.05, 5)
+y = 1 - np.exp(-x / 5) + np.array([1, -1, 0.5, -0.5, 1]) * 4e-6
+rise = Model("rise", lambda th, x: th[0] * (1 - np.exp(-x[:, 0] / th[1])),
+             ("A", "tau"), "saturating rise A (1 - exp(-x / tau))")
+r = fit(rise, x, y, [1.0, 5.0], sigmas=2e-5)
+p = profile_interval(rise, x, y, r, "tau", sigmas=2e-5, max_sigmas=50)
+print(f"tau = {r.values['tau']:.2f} +/- {r.sigma['tau']:.2f} "
+      f"(straight line: {p['straight_low']:.2f} to {p['straight_high']:.2f})")
+print(f"profile: {p['low']:.2f} to {p['high']}  ({p['n_fits']} fits)")
+```
+
+```
+tau = 5.84 +/- 8.95 (straight line: -3.12 to 14.79)
+profile: 2.30 to None  (28 fits)
+```
+
+The readings fix the initial slope A / tau well but say little about
+when the rise levels off. The straight-line error bar, 5.84 -+ 8.95,
+even allows negative time constants. The profile interval
+(`profile_interval`, new in 0.11.0) holds tau at trial values and
+refits A each time: tau above 2.30 stays within one standard deviation
+of the best fit however large it gets, so the upper side is open
+(`None`), which is the true statement about these data.
+
+## 24. What "best" means: four design criteria
+
+```python
+import numpy as np
+from labplan import Model, design_weights
+
+# Where to measure a quadratic on [-1, 1], judged four ways.
+x = np.linspace(-1, 1, 201)
+quad = Model("quadratic", lambda th, x: th[0] + th[1] * x[:, 0] + th[2] * x[:, 0] ** 2,
+             ("a", "b", "c"), "quadratic response")
+for crit, kw in (("D", {}), ("A", {}), ("I", {}), ("c", {"c": [0, 1, 0]})):
+    r = design_weights(quad, [1, 1, 1], x, criterion=crit, n_total=8, **kw)
+    used = np.flatnonzero(r["weights"] > 1e-3)
+    share = ", ".join(f"{x[i]:+.0f}: {r['weights'][i]:.3f}" for i in used)
+    print(f"{crit}: {share}  counts {r['counts'][used].tolist()}  "
+          f"efficiency >= {r['efficiency_bound']:.6f}")
+```
+
+```
+D: -1: 0.333, +0: 0.333, +1: 0.333  counts [3, 2, 3]  efficiency >= 1.000000
+A: -1: 0.250, +0: 0.500, +1: 0.250  counts [2, 4, 2]  efficiency >= 1.000000
+I: -1: 0.251, +0: 0.498, +1: 0.251  counts [2, 4, 2]  efficiency >= 1.000000
+c: -1: 0.500, +1: 0.500  counts [4, 4]  efficiency >= 1.000000
+```
+
+The best settings depend on the question (new in 0.11.0 for all but
+D). D makes the joint uncertainty of all three coefficients smallest
+(thirds on -1, 0, 1); A the sum of their variances (1/4, 1/2, 1/4, as
+the closed form 2 / (m (1 - m)) says); I the average variance of the
+predicted reading over the range; c the variance of one coefficient,
+here the slope b, for which the middle setting is useless. Each comes
+with a proven lower bound on its efficiency.

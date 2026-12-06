@@ -45,7 +45,9 @@
   matrix of a planned design at your guessed parameters, whether it
   is identifiable, its condition number, the expected error bar of
   each parameter and the covariance. Without `sigmas` the error bars
-  are per unit reading error.
+  are per unit reading error. Since 0.11.0 `reading_cov=` (an `(n, n)`
+  covariance of the reading errors) replaces `sigmas` for errors that
+  are correlated between readings.
 - `design(model, theta, candidates, n_pick, sigmas=None,
   exchange=False)`: picks `n_pick` of the candidate settings, one
   at a time, each time taking the candidate that makes the
@@ -115,6 +117,24 @@
   eigenvalues of `M^-1 M*` (with `M*` the best), the D-efficiency is
   at least `p / max_i d_i`. A design that cannot identify the
   parameters gets 0. See example 16.
+- Since 0.11.0 both take `criterion` (`"D"`, the default, `"A"`, `"c"`,
+  `"I"` or `"L"`), with `c=` (one coefficient per parameter, for the
+  variance of `c^T theta`), `L=` (your own positive semidefinite
+  matrix) and `prediction_settings=` (for `"I"`, the settings where the
+  average variance of the predicted reading should be small; default
+  the candidates). Each is `psi = trace(L M^-1)`: `L = I` for A (the
+  sum of the parameter variances, which depends on their units),
+  `c c^T` for c, the average of `f f^T` over the prediction settings
+  for I. The result then has `criterion_value` (psi for one
+  measurement spread by the weights), `max_variance` (the largest
+  `d_i = g_i^T M^-1 L M^-1 g_i`) and `efficiency_bound`
+  (`psi / max_variance`, a proven lower bound on `psi* / psi`; the
+  proof is in the source, before `_CRITERIA`). The weights come from
+  the multiplicative step `w_i <- w_i sqrt(d_i / psi)` and vertex
+  exchanges whose best amount is found in closed form. A c-optimal
+  design can have fewer settings than parameters (example 24);
+  `design_efficiency` then still rates it, and gives efficiency 0 to a
+  design that cannot estimate `c^T theta` at all.
 
 **Error bars of derived numbers**
 
@@ -156,6 +176,37 @@
   parameter). With `sigmas` the unit is 1; without them, since 0.3.0,
   it is the residual variance (at most 1), so the result no longer
   depends on the units of the readings (see Corrections).
+  Since 0.11.0, keyword-only: `reading_cov` (an `(n, n)` covariance of
+  the reading errors, for errors correlated between readings:
+  generalized least squares, chi2 = r^T C^-1 r, as `curve_fit` with a
+  2-D `sigma`); `bounds` (`(low, high)` or `{name: (low, high)}`; a
+  parameter that ends on a bound with the cost pushing outward is
+  listed in `FitResult.at_bound`, gets error bar 0, and the others are
+  conditional on it); `fixed` (`{name: value}`, held there and not
+  counted in the degrees of freedom); and `loss`/`f_scale`
+  (`"soft_l1"`, `"huber"`, `"cauchy"` or `"arctan"`, defined as in
+  `scipy.optimize.least_squares`) for readings with outliers, solved
+  by reweighted steps; its error bars are the sandwich estimate of
+  M-estimation, and a robust fit has no chi2. Without these options a
+  fit is bit for bit that of 0.10.0. See examples 21 and 22.
+- `profile_interval(model, x, y, result, name, level=0.6827,
+  sigmas=None, reading_cov=None, bounds=None, fixed=None,
+  max_sigmas=100, rtol=1e-6)` (new in 0.11.0): the profile-likelihood
+  interval of one parameter: it holds the parameter at trial values,
+  refits the others, and finds where chi2 has risen by the chi-squared
+  quantile with one degree of freedom (known errors) or where
+  S / S_min - 1 reaches t^2 / (n - p) (errors from the scatter, the
+  F-test lmfit's `conf_interval` uses). Returns `low`, `high` (`None`
+  for a side that stays open), `value`, `sigma`, `straight_low`,
+  `straight_high` (the straight-line interval at the same level),
+  `threshold`, `level` and `n_fits`. For a straight-line model it
+  equals value -+ z sigma or -+ t sigma exactly. Pass the same data
+  and options as to the fit (the data digest is checked). See
+  example 23.
+- `labplan.stats.beta_regularized(a, b, x)` and
+  `labplan.stats.student_t_quantile(q, dof)` (new in 0.11.0): the
+  regularized incomplete beta function and Student's t quantile, in
+  NumPy and the standard library.
 - `FitResult`: what `fit` returns: `values` and `sigma`
   (dictionaries by parameter name), `theta` and `cov` (arrays),
   `chi2`, `chi2_dof`, `n_points`, `condition_number`, `n_iter`,
@@ -163,7 +214,8 @@
   `data_digest` (the sha256 of the settings, readings and reading
   errors) and, since 0.5.0, `x_adjusted` (the fitted true settings
   of `fit_xy`; `None` for `fit`) and, since 0.7.0, `xy_correlation`
-  (the correlations a `fit_xy` was given; `None` otherwise).
+  (the correlations a `fit_xy` was given; `None` otherwise), and since
+  0.11.0 `fixed`, `at_bound` (names) and `loss`.
 - `fit_xy(model, x, y, theta0, sigmas, x_sigmas, max_iter=200,
   tol=1e-12, xy_correlation=None)` (new in 0.5.0): the fit when the
   settings have error bars too. `x_sigmas` is one number, one per measurement, or an
