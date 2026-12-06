@@ -22,7 +22,8 @@ import math
 
 import numpy as np
 
-__all__ = ["invert_information", "gamma_regularized"]
+__all__ = ["invert_information", "gamma_regularized", "beta_regularized",
+           "student_t_quantile"]
 
 COND_MAX = 1e10
 
@@ -123,6 +124,114 @@ def gamma_regularized(a, x):
                               "not converge")
     q = min(h * math.exp(log_front), 1.0)
     return 1.0 - q, q
+
+
+def _betacf(a, b, x):
+    # continued fraction of I_x(a, b) by the modified Lentz method
+    # (Numerical Recipes, 3rd ed., section 6.4)
+    tiny = 1e-300
+    qab, qap, qam = a + b, a + 1.0, a - 1.0
+    c = 1.0
+    d = 1.0 - qab * x / qap
+    if abs(d) < tiny:
+        d = tiny
+    d = 1.0 / d
+    h = d
+    for m in range(1, 100000):
+        m2 = 2 * m
+        aa = m * (b - m) * x / ((qam + m2) * (a + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        h *= d * c
+        aa = -(a + m) * (qab + m) * x / ((a + m2) * (qap + m2))
+        d = 1.0 + aa * d
+        if abs(d) < tiny:
+            d = tiny
+        c = 1.0 + aa / c
+        if abs(c) < tiny:
+            c = tiny
+        d = 1.0 / d
+        delta = d * c
+        h *= delta
+        if abs(delta - 1.0) <= 4.0 * _EPS:
+            return h
+    raise ArithmeticError("incomplete beta continued fraction did not "
+                          "converge")                # pragma: no cover
+
+
+def beta_regularized(a, b, x):
+    """The regularized incomplete beta function (I_x(a, b),
+    1 - I_x(a, b)) for a, b > 0 and 0 <= x <= 1 (new in 0.11.0).
+
+    I_x(a, b) = B(x; a, b) / B(a, b) (NIST Digital Library of
+    Mathematical Functions, section 8.17). Computed as in Numerical
+    Recipes, 3rd ed., section 6.4: the continued fraction 8.17.22, used
+    directly for x < (a + 1)/(a + b + 2) and through the symmetry
+    I_x(a, b) = 1 - I_(1-x)(b, a) otherwise, so that the smaller of the
+    two returned values keeps its full relative precision."""
+    a, b, x = float(a), float(b), float(x)
+    if not (math.isfinite(a) and a > 0.0 and math.isfinite(b)
+            and b > 0.0):
+        raise ValueError("a and b must be finite and positive")
+    if not (0.0 <= x <= 1.0):
+        raise ValueError("x must lie in [0, 1]")
+    if x == 0.0:
+        return 0.0, 1.0
+    if x == 1.0:
+        return 1.0, 0.0
+    log_front = (math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                 + a * math.log(x) + b * math.log1p(-x))
+    if x < (a + 1.0) / (a + b + 2.0):
+        v = math.exp(log_front) * _betacf(a, b, x) / a
+        v = min(v, 1.0)
+        return v, 1.0 - v
+    v = math.exp(log_front) * _betacf(b, a, 1.0 - x) / b
+    v = min(v, 1.0)
+    return 1.0 - v, v
+
+
+def student_t_quantile(q, dof):
+    """The value t with P(T <= t) = q for Student's t distribution with
+    `dof` degrees of freedom (new in 0.11.0), from
+    P(|T| >= t) = I_(dof/(dof + t^2))(dof/2, 1/2) (NIST DLMF 8.17,
+    Abramowitz and Stegun 26.7.1), solved by bisection to full double
+    precision. dof may be any positive number; `inf` gives the normal
+    quantile."""
+    q = float(q)
+    if not (math.isfinite(q) and 0.0 < q < 1.0):
+        raise ValueError("q must lie strictly between 0 and 1")
+    nu = float(dof)
+    if not nu > 0.0:
+        raise ValueError("dof must be positive")
+    if q == 0.5:
+        return 0.0
+    tail = 1.0 - q if q > 0.5 else q            # one-sided tail
+    if math.isinf(nu):
+        def two_sided(t):
+            return math.erfc(t / math.sqrt(2.0))
+    else:
+        def two_sided(t):
+            return beta_regularized(0.5 * nu, 0.5, nu / (nu + t * t))[0]
+    lo, hi = 0.0, 1.0
+    while two_sided(hi) > 2.0 * tail:
+        hi *= 2.0
+        if hi > 1e300:                           # pragma: no cover
+            raise ArithmeticError("t quantile out of range")
+    for _ in range(400):
+        mid = 0.5 * (lo + hi)
+        if two_sided(mid) > 2.0 * tail:
+            lo = mid
+        else:
+            hi = mid
+        if hi - lo <= 2.0 * _EPS * hi:
+            break
+    t = 0.5 * (lo + hi)
+    return t if q > 0.5 else -t
 
 
 def check_sigmas(sigmas, n):

@@ -61,6 +61,7 @@ from .fitxy import fit_xy
 from .plan import design, information, repeats_for
 from .weights import design_efficiency, design_weights
 from .propagate import propagate, propagate_mc
+from .profile import profile_interval
 from .inverse import inverse_predict
 from .runs import runs_test
 from .discriminate import rejection_chance
@@ -71,11 +72,11 @@ from .report import audit_record, report_text
 from .records import (load_columns, load_measurements_csv,
                       save_measurements_csv)
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 __all__ = [
     "Model", "FitResult", "fit", "fit_xy", "goodness_of_fit",
     "information", "design", "repeats_for", "design_weights",
-    "design_efficiency", "propagate", "propagate_mc",
+    "design_efficiency", "propagate", "propagate_mc", "profile_interval",
     "inverse_predict", "runs_test", "rejection_chance", "fit_groups",
     "GroupFit",
     "conformal_quantile", "conformal_interval", "coverage_exact",

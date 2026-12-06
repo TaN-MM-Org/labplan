@@ -34,7 +34,8 @@ from .stats import SINGULAR_MSG, check_sigmas, invert_information
 __all__ = ["information", "design", "repeats_for"]
 
 
-def information(model: Model, theta, x, sigmas=None) -> dict:
+def information(model: Model, theta, x, sigmas=None, *,
+                reading_cov=None) -> dict:
     """Predicted error bars for a planned design.
 
     theta : the working point (your expected parameters -- a previous
@@ -44,16 +45,28 @@ def information(model: Model, theta, x, sigmas=None) -> dict:
         it the answer is per unit measurement error, and real error
         bars scale linearly with your sigma.
 
+    reading_cov : (since 0.11.0) the expected (n, n) covariance of the
+        reading errors, in place of `sigmas`, for errors correlated
+        between readings; the result is then what `fit(...,
+        reading_cov=...)` will report.
+
     Returns dict(fisher, identifiable, condition_number, sigma, cov):
     `sigma` maps each parameter to the error bar the weighted fit
     would report, or is None when the design cannot tell the
     parameters apart.
     """
     x = _settings(x)
+    if reading_cov is not None and sigmas is not None:
+        raise ValueError("give sigmas or reading_cov, not both")
     sig = check_sigmas(sigmas, x.shape[0])
     w = np.ones(x.shape[0]) if sig is None else 1.0 / sig
     theta = np.asarray(theta, dtype=float).ravel()
-    jac = model.jacobian(theta, x) * w[:, None]
+    if reading_cov is not None:
+        from .fit import _reading_cov
+        jac = _reading_cov(reading_cov, x.shape[0]) @ \
+            model.jacobian(theta, x)
+    else:
+        jac = model.jacobian(theta, x) * w[:, None]
     fisher = jac.T @ jac
     identifiable, cond, cov, sigma = invert_information(
         fisher, model.param_names)
