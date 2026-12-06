@@ -196,7 +196,11 @@ def test_exact_group_slopes():
     a = lp.fit_groups(_law, groups, [np.log(15.0), 1.4], [0.5], **kw)
     b = lp.fit_groups(_law, groups, [np.log(15.0), 1.4], [0.5],
                       jac_group=jac, **kw)
-    assert b.result.theta == pytest.approx(a.result.theta, rel=1e-8)
+    # numerical and exact slopes stop the search at slightly different
+    # points: compare within the fit's stopping tolerance, 1e-4 of an
+    # error bar (CI with the oldest NumPy differed at 1e-7 relative)
+    err = np.sqrt(np.diag(a.result.cov))
+    assert np.all(np.abs(b.result.theta - a.result.theta) < 1e-4 * err)
     assert b.result.cov == pytest.approx(a.result.cov, rel=1e-5)
     loo = b.leave_one_out()
     assert len(loo) == 4
