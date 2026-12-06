@@ -71,7 +71,7 @@ from .report import audit_record, report_text
 from .records import (load_columns, load_measurements_csv,
                       save_measurements_csv)
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 __all__ = [
     "Model", "FitResult", "fit", "fit_xy", "goodness_of_fit",
     "information", "design", "repeats_for", "design_weights",

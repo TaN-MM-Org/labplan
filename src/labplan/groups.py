@@ -80,6 +80,7 @@ class GroupFit:
                     for i in keep]
             shared0 = [self.shared[n] for n in sp["shared_names"]]
             r = fit_groups(sp["f"], groups, shared0, own0,
+                           jac_group=sp["jac_group"],
                            shared_names=sp["shared_names"],
                            group_names=sp["group_names"],
                            reference=sp["reference"], name=sp["name"],
@@ -94,7 +95,7 @@ class GroupFit:
 
 def fit_groups(f, groups, shared0, own0, *, shared_names, group_names,
                reference, name="grouped model", sigmas=None,
-               max_iter=200) -> GroupFit:
+               max_iter=200, jac_group=None) -> GroupFit:
     """Fit several groups of readings at once with shared and own
     parameters.
 
@@ -111,6 +112,17 @@ def fit_groups(f, groups, shared0, own0, *, shared_names, group_names,
     reference : where the law comes from (required, as for `Model`).
     sigmas : optional reading errors, one array (or number) per group;
         without them the error scale comes from the scatter, as in `fit`.
+    jac_group : optional exact slopes of one group (since 0.10.0),
+        jac_group(shared, own, x) -> (n, n_shared + n_own) array, shared
+        columns first. Without it the slopes are computed group by group
+        with `Model.numeric_jacobian`.
+
+    Since 0.10.0 the slopes are computed group by group: a group's own
+    parameters move only that group's predictions, so each group is
+    evaluated only for the shared parameters and its own, instead of the
+    whole model for every parameter. With G groups that is about
+    (n_shared + G n_own) / (n_shared + n_own) times fewer evaluations of
+    f per slope matrix.
 
     Returns a `GroupFit`.
     """
@@ -178,7 +190,33 @@ def fit_groups(f, groups, shared0, own0, *, shared_names, group_names,
         return out
 
     names = list(sn) + [f"{n}[{g}]" for g in range(G) for n in gn]
-    model = Model(name, combined, tuple(names), reference)
+    if jac_group is not None and not callable(jac_group):
+        raise ValueError("jac_group must be a callable "
+                         "jac_group(shared, own, x)")
+    sub = Model(name, lambda th, x: f(th[:ns], th[ns:], x),
+                tuple(sn) + tuple(gn), reference)
+
+    def combined_jac(theta, x):
+        out = np.zeros((x.shape[0], len(names)))
+        g_idx = x[:, 0].astype(int)
+        for g in np.unique(g_idx):
+            sel = g_idx == g
+            cols = slice(ns + g * ng, ns + (g + 1) * ng)
+            th = np.concatenate([theta[:ns], theta[cols]])
+            if jac_group is None:
+                jg = sub.numeric_jacobian(th, x[sel, 1:])
+            else:
+                jg = np.asarray(jac_group(th[:ns], th[ns:], x[sel, 1:]),
+                                dtype=float)
+                if jg.shape != (int(np.sum(sel)), ns + ng):
+                    raise ValueError("jac_group must return one row per "
+                                     "reading of the group and one column "
+                                     "per shared and own parameter")
+            out[np.ix_(sel, np.arange(ns))] = jg[:, :ns]
+            out[np.ix_(sel, np.arange(cols.start, cols.stop))] = jg[:, ns:]
+        return out
+
+    model = Model(name, combined, tuple(names), reference, jac=combined_jac)
     theta0 = np.concatenate([s0, o0.ravel()])
     res = fit(model, X, Y, theta0, sigmas=sig, max_iter=max_iter)
     shared = {n: res.values[n] for n in sn}
@@ -187,7 +225,8 @@ def fit_groups(f, groups, shared0, own0, *, shared_names, group_names,
     own_sig = [{n: res.sigma[f"{n}[{g}]"] for n in gn} for g in range(G)]
     spec = {"f": f, "groups": groups, "shared_names": sn,
             "group_names": gn, "reference": reference, "name": name,
-            "sigmas": None if sigmas is None else list(sigmas)}
+            "sigmas": None if sigmas is None else list(sigmas),
+            "jac_group": jac_group}
     return GroupFit(result=res, shared=shared, shared_sigma=shared_sig,
                     own=own, own_sigma=own_sig, model=model, x=X, y=Y,
                     sigmas=sig, _spec=spec)
