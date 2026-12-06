@@ -1,6 +1,6 @@
 # How the results are checked
 
-186 automated tests run on every push and pull request, on Python 3.9,
+188 automated tests run on every push and pull request, on Python 3.9,
 3.10, 3.11, 3.12, 3.13 and 3.14, and once more on Python 3.9 with the
 oldest NumPy the package allows (1.22.0, with pytest 7.0.0). Since
 0.5.0 the source distribution includes the files the tests read
@@ -19,6 +19,12 @@ from an earlier run. What the tests assert:
   form (1e-10, 1e-6); each offset equals its group's mean less the
   slope times the mean setting (1e-9).
 - One group is a plain fit (1e-9).
+- Since 0.10.0: the group-by-group slopes equal the central-difference
+  slopes of the whole model (1e-7) with 10 groups, from at most 66
+  calls of the law instead of 240, and the fit matches the one made with
+  the whole model's slopes (within 1e-4 of an error bar, the fit's
+  stopping tolerance; covariance 1e-5); exact group slopes give the
+  same fit (1e-8) and a wrong-shaped one is refused.
 - `leave_one_out` equals refitting the remaining groups by hand (1e-9),
   and its shift is the change over the full fit's error (to the fit
   tolerance, 1e-6).
